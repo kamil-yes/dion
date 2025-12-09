@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<XMLDB PATH="mod/dion/db" VERSION="2025120900" COMMENT="XMLDB for dion" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<TABLES>
+		
+		<TABLE NAME="dion_rooms" COMMENT="Rooms table for Dion">
+			<FIELDS>
+				<FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true"/>
+				<FIELD NAME="eventid" TYPE="text" LENGTH="40" NOTNULL="true"/>
+				<FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true"/>
+				<FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true"/>
+			</FIELDS>
+			<KEYS>
+				<KEY NAME="primary" TYPE="primary" FIELDS="courseid"/>
+				<KEY NAME="courseid" TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
+			</KEYS>
+		</TABLE>
+		
+	</TABLES>
+</XMLDB>
