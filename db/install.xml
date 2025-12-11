@@ -1,43 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<XMLDB PATH="mod/dion/db" VERSION="2025121106" COMMENT="XMLDB for dion" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<XMLDB PATH="mod/dion/db" VERSION="2025121110" COMMENT="XMLDB for dion" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 	<TABLES>
 		
 		<TABLE NAME="dion_rooms" COMMENT="Rooms table for Dion">
 			<FIELDS>
-				<FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" UNSIGNED="true"/>
-				<FIELD NAME="course_id" TYPE="int" LENGTH="10" NOTNULL="true" UNSIGNED="true"/>
-				<FIELD NAME="event_id" TYPE="text" LENGTH="40" NOTNULL="true"/>
+				<FIELD NAME="course" TYPE="int" LENGTH="10" NOTNULL="true" UNSIGNED="true"/>
+				<FIELD NAME="eventid" TYPE="text" LENGTH="40" NOTNULL="true"/>
 			</FIELDS>
 			<KEYS>
-				<KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-				<KEY NAME="dion_room_course_id" TYPE="foreign" FIELDS="course_id" REFTABLE="course" REFFIELDS="id"/>
+				<KEY NAME="primary" TYPE="primary" FIELDS="course"/>
+				<KEY NAME="dion_room_course" TYPE="foreign" FIELDS="course" REFTABLE="course" REFFIELDS="id"/>
 			</KEYS>
 		</TABLE>
 
-		<TABLE NAME="dion_lessons" COMMENT="Lessons table for Dion">
+		<TABLE NAME="dion" COMMENT="Lessons table for Dion">
 			<FIELDS>
 				<FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" UNSIGNED="true"/>
-				<FIELD NAME="room_id" TYPE="int" LENGTH="10" NOTNULL="true" UNSIGNED="true"/>
-				<FIELD NAME="start_time" TYPE="datetime" NOTNULL="true"/>
-				<FIELD NAME="finish_time" TYPE="datetime" NOTNULL="true"/>
+				<FIELD NAME="course" TYPE="int" LENGTH="10" NOTNULL="true" UNSIGNED="true"/>
+				<FIELD NAME="name" TYPE="text" LENGTH="30" NOTNULL="true"/>
+				<FIELD NAME="starttime" TYPE="datetime" NOTNULL="true"/>
+				<FIELD NAME="finishtime" TYPE="datetime" NOTNULL="true"/>
 			</FIELDS>
 			<KEYS>
 				<KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-				<KEY NAME="dion_lesson_room_id" TYPE="foreign" FIELDS="room_id" REFTABLE="dion_rooms" REFFIELDS="id"/>
+				<KEY NAME="dion_lesson_course" TYPE="foreign" FIELDS="course" REFTABLE="course" REFFIELDS="id"/>
 			</KEYS>
 		</TABLE>
 
 		<TABLE NAME="dion_links" COMMENT="Invite links table for Dion">
 			<FIELDS>
 				<FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" UNSIGNED="true"/>
-				<FIELD NAME="lesson_id" TYPE="int" LENGTH="10" NOTNULL="true" UNSIGNED="true"/>
-				<FIELD NAME="user_id" TYPE="int" LENGTH="10" NOTNULL="true" UNSIGNED="true"/>
+				<FIELD NAME="lesson" TYPE="int" LENGTH="10" NOTNULL="true" UNSIGNED="true"/>
+				<FIELD NAME="user" TYPE="int" LENGTH="10" NOTNULL="true" UNSIGNED="true"/>
 				<FIELD NAME="link" TYPE="text" LENGTH="300" NOTNULL="true"/>
 			</FIELDS>
 			<KEYS>
 				<KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-				<KEY NAME="dion_link_lesson_id" TYPE="foreign" FIELDS="lesson_id" REFTABLE="dion_lessons" REFFIELDS="id"/>
-				<KEY NAME="dion_link_user_id" TYPE="foreign" FIELDS="user_id" REFTABLE="user" REFFIELDS="id"/>
+				<KEY NAME="dion_link_lesson" TYPE="foreign" FIELDS="lesson" REFTABLE="dion" REFFIELDS="id"/>
+				<KEY NAME="dion_link_user" TYPE="foreign" FIELDS="user" REFTABLE="user" REFFIELDS="id"/>
 			</KEYS>
 		</TABLE>
 		
