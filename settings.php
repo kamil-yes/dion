@@ -1,52 +1,39 @@
-
 <?php
-// settings.php - настройки для плагина mod_dion
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You may have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 defined('MOODLE_INTERNAL') || die();
 
-if ($hassiteconfig) { // только для админов
-    $settings = new admin_settingpage('mod_dion_settings', get_string('pluginname', 'mod_dion'));
+if ($hassiteconfig) {
+    if ($ADMIN->fulltree) {
+        // Добавьте ваши настройки здесь. $settings уже является admin_settingpage для модуля.
 
-    // Ключ настройки
-    $name = 'mod_dion/apitoken';
-    $title = get_string('apitoken', 'mod_dion');
-    $description = get_string('apitokendescription', 'mod_dion');
+        // Настройка для API-токена с валидацией
+        $setting = new admin_setting_configtext('mod_dion/apitoken',
+            get_string('apitoken', 'mod_dion'),
+            get_string('apitokendescription', 'mod_dion'),
+            '',  // Значение по умолчанию (пустое)
+            PARAM_TEXT,  // Тип параметра
+            50  // Размер поля ввода
+        );
+        // Установите функцию валидации (определена в lib.php)
+        $setting->set_updatedcallback('mod_dion_validate_apitoken');
+        $settings->add($setting);
 
-    // Используем admin_setting_configpassword для скрытия значения в UI.
-    // По умолчанию пустая строка.
-    $default = '';
-    $maxlen = 100; // Максимальная длина токена API Dion.
-
-    // Создаём настройку как password (скрытое поле)
-    $setting = new admin_setting_configpasswordunmask($name, $title, $description, $default);
-    // Валидация: обязательное поле и максимум 100 символов
-    $setting->set_updatedcallback('mod_dion_validate_apitoken');
-
-    $settings->add($setting);
-    $ADMIN->add('modsetting', $settings);
-}
-
-/**
- * Валидация обязательного API токена (не пустой, max 100 символов)
- *
- * @param string $oldvalue
- * @param string $value
- * @return bool
- */
-function mod_dion_validate_apitoken($oldvalue, $value) {
-    $value = trim((string)$value);
-
-    // Обязательное поле
-    if ($value === '') {
-        // Возвращаем false — Moodle не сохранит пустое значение
-        // Можно показать сообщение администратору через debugging (не критично)
-        debugging(get_string('apitokenrequired', 'mod_dion'), DEBUG_DEVELOPER);
-        return false;
+        // Добавьте другие настройки модуля здесь, если нужно.
+        // Например:
+        // $settings->add(new admin_setting_configcheckbox('mod_dion/enablefeature', ...));
     }
-
-    if (mb_strlen($value) > $maxlen) {
-        debugging(get_string('apitokenmaxlen', 'mod_dion', $maxlen), DEBUG_DEVELOPER);
-        return false;
-    }
-
-    return true;
 }
