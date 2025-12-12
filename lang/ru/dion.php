@@ -9,3 +9,12 @@ $string['apitokendescription'] = 'Токен для доступа к Dion API. 
 
 $string['email'] = 'Почта для Dion';
 $string['emaildescription'] = 'Введите почту для Dion';
+
+$string['lessonname'] = 'Название урока';
+$string['lessonname_help'] = 'Введите название урока.';
+$string['starttime'] = 'Время начала';
+$string['starttime_help'] = 'Введите время начала урока.';
+$string['finishtime'] = 'Время окончания';
+$string['finishtime_help'] = 'Введите время окончания урока.';
+$string['finishtimeafterstart'] = 'Время окончания должно быть после времени начала';
+

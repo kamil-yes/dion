@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<XMLDB PATH="mod/dion/db" VERSION="2025121110" COMMENT="XMLDB for dion" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<XMLDB PATH="mod/dion/db" VERSION="2025121204" COMMENT="XMLDB for dion" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 	<TABLES>
 		
 		<TABLE NAME="dion_rooms" COMMENT="Rooms table for Dion">
@@ -18,8 +18,8 @@
 				<FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" UNSIGNED="true"/>
 				<FIELD NAME="course" TYPE="int" LENGTH="10" NOTNULL="true" UNSIGNED="true"/>
 				<FIELD NAME="name" TYPE="text" LENGTH="30" NOTNULL="true"/>
-				<FIELD NAME="starttime" TYPE="datetime" NOTNULL="true"/>
-				<FIELD NAME="finishtime" TYPE="datetime" NOTNULL="true"/>
+				<FIELD NAME="starttime" TYPE="int" LENGTH="10" NOTNULL="true"/>
+				<FIELD NAME="finishtime" TYPE="int" LENGTH="10" NOTNULL="true"/>
 			</FIELDS>
 			<KEYS>
 				<KEY NAME="primary" TYPE="primary" FIELDS="id"/>
