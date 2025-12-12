@@ -31,6 +31,7 @@ function dion_update_instance($dion) {
 function dion_delete_instance($id) {
     global $DB;
 
+    $DB->delete_records('dion_links', array('lesson' => $id));
     $DB->delete_records('dion', array('id' => $id));
     return true;
 }

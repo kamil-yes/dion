@@ -18,3 +18,4 @@ $string['finishtime'] = 'Время окончания';
 $string['finishtime_help'] = 'Введите время окончания урока.';
 $string['finishtimeafterstart'] = 'Время окончания должно быть после времени начала';
 
+$string['pluginadministration'] = 'Администрирование Конференции';

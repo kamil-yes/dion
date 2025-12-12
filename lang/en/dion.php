@@ -18,3 +18,4 @@ $string['finishtime'] = 'Finish time';
 $string['finishtime_help'] = 'Enter the finish time of the lesson.';
 $string['finishtimeafterstart'] = 'Finish time must be after start time';
 
+$string['pluginadministration'] = 'Conference Administration';
