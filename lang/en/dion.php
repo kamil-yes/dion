@@ -19,3 +19,10 @@ $string['finishtime_help'] = 'Enter the finish time of the lesson.';
 $string['finishtimeafterstart'] = 'Finish time must be after start time';
 
 $string['pluginadministration'] = 'Conference Administration';
+
+$string['label_start_time'] = 'Start time:';
+$string['label_finish_time'] = 'Finish time:';
+$string['status_not_started'] = 'The lesson has not started yet';
+$string['status_ongoing'] = 'The lesson has already started';
+$string['status_finished'] = 'The lesson has finished';
+$string['join_button'] = 'Join';

@@ -19,3 +19,10 @@ $string['finishtime_help'] = 'Введите время окончания ур�
 $string['finishtimeafterstart'] = 'Время окончания должно быть после времени начала';
 
 $string['pluginadministration'] = 'Администрирование Конференции';
+
+$string['label_start_time'] = 'Время начала:';
+$string['label_finish_time'] = 'Время окончания:';
+$string['status_not_started'] = 'Урок ещё не начался';
+$string['status_ongoing'] = 'Урок уже начался';
+$string['status_finished'] = 'Урок окончен';
+$string['join_button'] = 'Присоединиться';
