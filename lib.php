@@ -8,9 +8,9 @@ function dion_add_instance($dion) {
 
     if(!$DB->get_record('dion_rooms', ['course' => $dion->course])) {
         $payload = json_encode([
-            'event_params' => ['auto_record_two_users', 'phone_call_beeps'],
+            'event_params' => ['guest_access', 'auto_record_two_users', 'phone_call_beeps'],
             'is_on_cloud'   => true,
-            'link_settings' => ['is_impersonal_slug' => false, 'slug' => 'gocss' . $dion->course],
+            'link_settings' => ['is_impersonal_slug' => false, 'slug' => 'c' . $dion->course],
             'owner_email'   => get_config('mod_dion', 'email'),
         ]);
 

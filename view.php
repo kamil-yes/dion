@@ -54,8 +54,46 @@ $str_ongoing = get_string('status_ongoing', 'mod_dion');
 $str_finished = get_string('status_finished', 'mod_dion');
 $str_join = get_string('join_button', 'mod_dion');
 
-// генерируем join URL (замените поле, если в вашей таблице другое имя)
-$joinurl = "#";
+$joinurl = $DB->get_record('dion_links', ['lesson' => $lesson->id, 'user' => $USER->id])->link;
+
+if(!$joinurl) {
+    $payload = json_encode([
+        'event_id' => $DB->get_record('dion_rooms', ['course' => $course->id])->eventid,
+        'valid_before'   => date('c', $finishtime),
+        'name' => "$USER->firstname $USER->lastname"
+    ]);
+
+    $ch = curl_init('https://api-integration.dion.vc/v1/invites');
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => $payload,
+        CURLOPT_HTTPHEADER     => [
+            'Content-Type: application/json',
+            'X-Client-Access-Token: ' . get_config('mod_dion', 'apitoken'),
+        ],
+        CURLOPT_TIMEOUT        => 15
+    ]);
+
+    $response = curl_exec($ch);
+    $errno = curl_errno($ch);
+    $error = curl_error($ch);
+    $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($errno || $httpcode < 200 || $httpcode >= 300) {
+        $msg = $errno ? "cURL#$errno: $error" : "HTTP $httpcode: " . substr($response ?? '', 0, 200);
+        throw new Exception($msg);
+    }
+
+    $joinurl = json_decode($response)->link;
+
+    $DB->insert_record('dion_links', array(
+        'lesson' => $lesson->id,
+        'user' => $USER->id,
+        'link' => $joinurl
+    ));
+}
 
 // Цвет/класс таймера в зависимости от состояния
 $timerclass = '';
