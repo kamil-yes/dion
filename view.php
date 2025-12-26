@@ -1,7 +1,5 @@
 <?php
 // view.php — отображение конференции в модуле Dion для Moodle 4.5
-// Все текстовые строки берутся из языковых файлов (get_string).
-
 require_once('../../config.php');
 
 $id = optional_param('id', 0, PARAM_INT); // course_module id
@@ -29,21 +27,26 @@ $PAGE->set_url(new moodle_url('/mod/dion/view.php', ['id' => $cm->id]));
 $PAGE->set_title(get_string('pluginname', 'mod_dion') . ' - ' . format_string($lesson->name));
 $PAGE->set_heading(format_string($course->fullname));
 
-// Приводим времена из БД (целые unix timestamps)
+/* ---------- серверная логика таймера и состояния ---------- */
+
+// приводим к int (безопасно)
 $starttime = (int)$lesson->starttime;
 $finishtime = (int)$lesson->finishtime;
 $now = time();
 
-// Определим начальное состояние на сервере
+// определяем состояние
 if ($now < $starttime) {
     $state = 'notstarted';
+    $remaining = $starttime - $now; // секунды до старта
 } else if ($now >= $starttime && $now < $finishtime) {
     $state = 'ongoing';
+    $remaining = $finishtime - $now; // секунды до окончания
 } else {
     $state = 'finished';
+    $remaining = 0;
 }
 
-// Подготовим строки для вывода и передачи в JS
+// строки из языковых файлов
 $str_label_start = get_string('label_start_time', 'mod_dion');
 $str_label_finish = get_string('label_finish_time', 'mod_dion');
 $str_notstarted = get_string('status_not_started', 'mod_dion');
@@ -51,115 +54,129 @@ $str_ongoing = get_string('status_ongoing', 'mod_dion');
 $str_finished = get_string('status_finished', 'mod_dion');
 $str_join = get_string('join_button', 'mod_dion');
 
+// генерируем join URL (замените поле, если в вашей таблице другое имя)
+$joinurl = "#";
+
+// Цвет/класс таймера в зависимости от состояния
+$timerclass = '';
+switch ($state) {
+    case 'notstarted':
+        $statustext = $str_notstarted;
+        $timerclass = 'dion-timer notstarted';
+        break;
+    case 'ongoing':
+        $statustext = $str_ongoing;
+        $timerclass = 'dion-timer ongoing';
+        break;
+    default:
+        $statustext = $str_finished;
+        $timerclass = 'dion-timer finished';
+        break;
+}
+
+// Подготовим безопасные значения для JS
+$remainingsecs = (int)$remaining;
+$stateforjs = json_encode($state);
+$joinurljson = json_encode($joinurl);
+$statustextsafe = s($statustext);
+$joinlabel = s($str_join);
+
 echo $OUTPUT->header();
 
-// Название, времена
+// Название и времена
 echo html_writer::tag('p', html_writer::tag('strong', $str_label_start . ' ') . userdate($starttime));
 echo html_writer::tag('p', html_writer::tag('strong', $str_label_finish . ' ') . userdate($finishtime));
 
-// Контейнер для статуса и таймера
-$initialstate = s($state);
-$startms = $starttime * 1000;
-$finishms = $finishtime * 1000;
-
-// Формируем массив строк для JS
-$jsstrings = [
-    'notstarted' => $str_notstarted,
-    'ongoing' => $str_ongoing,
-    'finished' => $str_finished,
-    'join' => $str_join,
-];
-
-// Кодируем в JSON безопасно (экранируем специальные символы)
-$jsjson = json_encode($jsstrings, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
-
-$timermarkup = <<<HTML
+// Стили (минимальные)
+echo <<<HTML
 <style>
-    .dion-status { margin-top: 20px; text-align: center; }
-    .dion-message { font-size: 20px; margin-bottom: 10px; }
-    .dion-timer { font-size: 84px; font-weight: 700; letter-spacing: 2px; }
-    .dion-timer.green { color: #0b8a3e; }  /* зелёный */
-    .dion-timer.red { color: #c43d2f; }    /* красный */
-    .dion-join { margin-top: 20px; }
+.dion-status { margin-top: 20px; text-align: center; }
+.dion-message { font-size: 20px; margin-bottom: 10px; }
+.dion-timer { font-size: 64px; font-weight: 700; letter-spacing: 1px; }
+.dion-timer.ongoing { color: #0b8a3e; } /* зелёный */
+.dion-timer.notstarted { color: #2b6fb0; } /* синий */
+.dion-timer.finished { color: #c43d2f; } /* красный */
+.dion-join { margin-top: 20px; }
 </style>
+HTML;
 
-<div class="dion-status" id="dion-status" data-initial-state="{$initialstate}"
-     data-start-ms="{$startms}" data-finish-ms="{$finishms}">
-    <div class="dion-message" id="dion-message"></div>
-    <div class="dion-timer" id="dion-timer"></div>
-    <div class="dion-join" id="dion-join" style="display:none;">
-        <a href="#" class="btn btn-primary" id="dion-join-button">{$str_join}</a>
-    </div>
-</div>
+// Основной блок: сообщение, таймер, кнопка join (если ongoing)
+// Добавляем data-remaining для передачи секунд в JS
+echo html_writer::start_tag('div', [
+    'class' => 'dion-status',
+    'id' => 'dion-status',
+    'data-remaining' => $remainingsecs,
+    'data-state' => $state
+]);
 
+echo html_writer::tag('div', $statustextsafe, ['class' => 'dion-message', 'id' => 'dion-message']);
+echo html_writer::tag('div', null, ['class' => $timerclass, 'id' => 'dion-timer']);
+
+// Кнопка присоединиться — показываем только если ongoing
+if ($state === 'ongoing') {
+    $attrs = ['class' => 'btn btn-primary', 'id' => 'dion-join-button', 'target' => '_blank', 'rel' => 'noopener noreferrer', 'href' => $joinurl];
+    // html_writer::link ожидает ссылку в первом аргументе -> используем напрямую
+    echo html_writer::start_tag('div', ['class' => 'dion-join', 'id' => 'dion-join']);
+    echo html_writer::link($joinurl, $joinlabel, ['class' => 'btn btn-primary', 'target' => '_blank', 'rel' => 'noopener noreferrer']);
+    echo html_writer::end_tag('div');
+}
+
+echo html_writer::end_tag('div'); // dion-status
+
+/* Клиентский динамический отсчёт */
+$maxrefresh = 24 * 3600; // максимум 24 часа для setTimeout перезагрузки
+$refreshseconds = ($remainingsecs > 0 && $remainingsecs <= $maxrefresh) ? ($remainingsecs + 1) : 0;
+
+// Передаём в JS также join url и state
+echo <<<HTML
 <script>
-// Переданные из PHP строки:
-var DION_STR = {$jsjson};
 (function(){
     var container = document.getElementById('dion-status');
-    var msg = document.getElementById('dion-message');
     var timerEl = document.getElementById('dion-timer');
-    var joinEl = document.getElementById('dion-join');
+    var msgEl = document.getElementById('dion-message');
+    var remaining = parseInt(container.getAttribute('data-remaining'), 10) || 0;
+    var state = container.getAttribute('data-state') || {$stateforjs};
 
-    var startMs = parseInt(container.getAttribute('data-start-ms'), 10);
-    var finishMs = parseInt(container.getAttribute('data-finish-ms'), 10);
-
-    var initialState = container.getAttribute('data-initial-state');
-
-    function pad(n) { return (n<10 ? '0' + n : n); }
-
-    function formatDuration(ms) {
-        if (ms < 0) ms = 0;
-        var total = Math.floor(ms / 1000);
-        var days = Math.floor(total / 86400);
-        var hours = Math.floor((total % 86400) / 3600);
-        var mins = Math.floor((total % 3600) / 60);
-        var secs = total % 60;
-        var parts = [];
-        if (days > 0) parts.push(days + 'd');
-        parts.push(pad(hours) + ':' + pad(mins) + ':' + pad(secs));
-        return parts.join(' ');
+    // Форматирует секунды в "Xd HH:MM:SS" или "HH:MM:SS"
+    function formatDurationSeconds(sec) {
+        sec = Math.max(0, Math.floor(sec));
+        var days = Math.floor(sec / 86400);
+        sec -= days * 86400;
+        var hours = Math.floor(sec / 3600);
+        sec -= hours * 3600;
+        var mins = Math.floor(sec / 60);
+        var secs = sec - mins * 60;
+        function pad(n){ return (n < 10 ? '0' + n : String(n)); }
+        var time = pad(hours) + ':' + pad(mins) + ':' + pad(secs);
+        return (days > 0 ? (days + 'д. ') : '') + time;
     }
 
-    function getState(now) {
-        if (now < startMs) return 'notstarted';
-        if (now >= startMs && now < finishMs) return 'ongoing';
-        return 'finished';
+    // Инициалный рендер (серверный формат уже выведен, но на всякий обновим)
+    timerEl.textContent = formatDurationSeconds(remaining);
+
+    // Если ещё не началась или идёт — запускаем интервал уменьшения
+    if (state === 'notstarted' || state === 'ongoing') {
+        var iv = setInterval(function(){
+            remaining--;
+            if (remaining < 0) {
+                clearInterval(iv);
+                // перезагрузим страницу, чтобы сервер выдал новое состояние
+                location.reload(true);
+                return;
+            }
+            timerEl.textContent = formatDurationSeconds(remaining);
+        }, 1000);
     }
 
-    var interval = setInterval(function(){
-        var now = Date.now();
-        var state = getState(now);
-
-        if (state === 'notstarted') {
-            var remaining = startMs - now;
-            msg.textContent = DION_STR.notstarted;
-            timerEl.textContent = formatDuration(remaining);
-            timerEl.className = 'dion-timer green';
-            joinEl.style.display = 'none';
-        } else if (state === 'ongoing') {
-            var remaining = finishMs - now;
-            msg.textContent = DION_STR.ongoing;
-            timerEl.textContent = formatDuration(remaining);
-            timerEl.className = 'dion-timer red';
-            joinEl.style.display = 'block';
-        } else {
-            msg.textContent = DION_STR.finished;
-            timerEl.textContent = '';
-            timerEl.className = 'dion-timer';
-            joinEl.style.display = 'none';
-        }
-
-        // Если состояние изменилось по сравнению с серверным initialState — обновляем страницу
-        if (state !== initialState) {
-            clearInterval(interval);
-            window.location.reload(true);
-        }
-    }, 1000);
+    // Дополнительно: защищённая от очень долгих интервалов автоматическая перезагрузка
+    var refreshSeconds = {$refreshseconds};
+    if (refreshSeconds > 0) {
+        setTimeout(function(){
+            location.reload(true);
+        }, refreshSeconds * 1000);
+    }
 })();
 </script>
 HTML;
-
-echo $timermarkup;
 
 echo $OUTPUT->footer();

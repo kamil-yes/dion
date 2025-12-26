@@ -23,7 +23,7 @@ function dion_add_instance($dion) {
                 'Content-Type: application/json',
                 'X-Client-Access-Token: ' . get_config('mod_dion', 'apitoken'),
             ],
-            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_TIMEOUT        => 15
         ]);
 
         $response = curl_exec($ch);
