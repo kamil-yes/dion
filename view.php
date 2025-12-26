@@ -37,10 +37,10 @@ $now = time();
 // определяем состояние
 if ($now < $starttime) {
     $state = 'notstarted';
-    $remaining = $starttime - $now; // секунды до старта
+    $remaining = $starttime; // секунды до старта
 } else if ($now >= $starttime && $now < $finishtime) {
     $state = 'ongoing';
-    $remaining = $finishtime - $now; // секунды до окончания
+    $remaining = $finishtime; // секунды до окончания
 } else {
     $state = 'finished';
     $remaining = 0;
@@ -75,7 +75,6 @@ switch ($state) {
 }
 
 // Подготовим безопасные значения для JS
-$remainingsecs = (int)$remaining;
 $stateforjs = json_encode($state);
 $joinurljson = json_encode($joinurl);
 $statustextsafe = s($statustext);
@@ -105,7 +104,7 @@ HTML;
 echo html_writer::start_tag('div', [
     'class' => 'dion-status',
     'id' => 'dion-status',
-    'data-remaining' => $remainingsecs,
+    'data-remaining' => $remaining,
     'data-state' => $state
 ]);
 
@@ -123,10 +122,6 @@ if ($state === 'ongoing') {
 
 echo html_writer::end_tag('div'); // dion-status
 
-/* Клиентский динамический отсчёт */
-$maxrefresh = 24 * 3600; // максимум 24 часа для setTimeout перезагрузки
-$refreshseconds = ($remainingsecs > 0 && $remainingsecs <= $maxrefresh) ? ($remainingsecs + 1) : 0;
-
 // Передаём в JS также join url и state
 echo <<<HTML
 <script>
@@ -134,7 +129,7 @@ echo <<<HTML
     var container = document.getElementById('dion-status');
     var timerEl = document.getElementById('dion-timer');
     var msgEl = document.getElementById('dion-message');
-    var remaining = parseInt(container.getAttribute('data-remaining'), 10) || 0;
+    var remaining = parseInt(container.getAttribute('data-remaining')) || 0;
     var state = container.getAttribute('data-state') || {$stateforjs};
 
     // Форматирует секунды в "Xd HH:MM:SS" или "HH:MM:SS"
@@ -151,29 +146,19 @@ echo <<<HTML
         return (days > 0 ? (days + 'д. ') : '') + time;
     }
 
-    // Инициалный рендер (серверный формат уже выведен, но на всякий обновим)
-    timerEl.textContent = formatDurationSeconds(remaining);
+    function updateTimer(){
+        let left = remaining - Math.floor(Date.now() / 1000);
+        if (left < 0) {
+            location.reload(true);
+        } else {
+            timerEl.textContent = formatDurationSeconds(left);
+            setTimeout(updateTimer, 1000)
+        }
+    }
 
     // Если ещё не началась или идёт — запускаем интервал уменьшения
     if (state === 'notstarted' || state === 'ongoing') {
-        var iv = setInterval(function(){
-            remaining--;
-            if (remaining < 0) {
-                clearInterval(iv);
-                // перезагрузим страницу, чтобы сервер выдал новое состояние
-                location.reload(true);
-                return;
-            }
-            timerEl.textContent = formatDurationSeconds(remaining);
-        }, 1000);
-    }
-
-    // Дополнительно: защищённая от очень долгих интервалов автоматическая перезагрузка
-    var refreshSeconds = {$refreshseconds};
-    if (refreshSeconds > 0) {
-        setTimeout(function(){
-            location.reload(true);
-        }, refreshSeconds * 1000);
+        updateTimer()
     }
 })();
 </script>
