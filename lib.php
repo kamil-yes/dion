@@ -61,6 +61,7 @@ function dion_update_instance($dion) {
     global $DB;
 
     $dion->id = $dion->instance;  // instance ID из course_modules
+    $DB->delete_records('dion_links', array('lesson' => $dion->id));
 
     return $DB->update_record('dion', $dion);
 }
